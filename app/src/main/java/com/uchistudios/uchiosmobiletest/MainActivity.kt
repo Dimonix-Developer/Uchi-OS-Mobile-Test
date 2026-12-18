@@ -18,6 +18,9 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
@@ -148,40 +151,122 @@ class MainActivity : Activity() {
     private fun showSystemHome() {
         baseScreen()
         content.gravity = Gravity.TOP
-        content.addView(label("UCHI OS", 30, Color.WHITE, true))
-        content.addView(label("Рабочий стол  •  Mobile", 13, Color.rgb(185, 207, 255), true))
-        val quick = glassPanel()
-        quick.orientation = LinearLayout.VERTICAL
-        quick.setPadding(dp(14), dp(14), dp(14), dp(14))
-        quick.addView(label("БЫСТРЫЕ НАСТРОЙКИ", 11, Color.rgb(185, 207, 255), false))
-        val wifi = actionButton("◉   Wi-Fi и интернет", "Открыть системные настройки Wi-Fi") {
-            openSystemPage(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY), Intent(Settings.ACTION_WIFI_SETTINGS))
+        content.setPadding(dp(18), dp(12), dp(18), dp(14))
+
+        val scroll = ScrollView(this).apply { clipToPadding = false; isFillViewport = true }
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        scroll.addView(page)
+        content.addView(scroll, LinearLayout.LayoutParams(-1, -1))
+
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        top.addView(label("uchi os", 20, Color.WHITE, false), LinearLayout.LayoutParams(0, dp(44), 1f))
+        top.addView(actionButton("◉", "Быстрые настройки") { showQuickSettings() }.apply { gravity = Gravity.CENTER; textSize = 20f },
+            LinearLayout.LayoutParams(dp(44), dp(42)))
+        top.addView(actionButton("⚙", "Настройки") { showSettings() }.apply { gravity = Gravity.CENTER; textSize = 19f },
+            LinearLayout.LayoutParams(dp(44), dp(42)).apply { leftMargin = dp(8) })
+        page.addView(top)
+
+        page.addView(label("Добро пожаловать", 14, Color.rgb(190,205,235), false),
+            LinearLayout.LayoutParams(-1, dp(28)).apply { topMargin = dp(13) })
+        val time = label(SimpleDateFormat("HH:mm", Locale.getDefault()).format(java.util.Date()), 54, Color.WHITE, false).apply {
+            typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
         }
-        quick.addView(wifi, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(8) })
-        val settings = actionButton("⚙   Все настройки", "Wi-Fi, Bluetooth, экран, звук и другое") { showSettings() }
-        quick.addView(settings, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(8) })
-        content.addView(quick, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(20) })
+        page.addView(time, LinearLayout.LayoutParams(-1, dp(62)))
+        page.addView(label(SimpleDateFormat("EEEE, d MMMM", Locale("ru")).format(java.util.Date()).replaceFirstChar { it.uppercase() }, 14, Color.rgb(196,211,240), false),
+            LinearLayout.LayoutParams(-1, dp(26)))
 
-        val apps = glassPanel()
-        apps.orientation = LinearLayout.VERTICAL
-        apps.setPadding(dp(14), dp(14), dp(14), dp(14))
-        apps.addView(label("ПРИЛОЖЕНИЯ", 11, Color.rgb(185, 207, 255), false))
-        apps.addView(actionButton("☎   Телефон", "Открыть набор номера") {
-            openSystemPage(Intent(Intent.ACTION_DIAL))
-        }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(8) })
-        apps.addView(actionButton("✉   Сообщения", "Открыть SMS") {
-            openSystemPage(Intent(Intent.ACTION_VIEW).apply { type = "vnd.android-dir/mms-sms" })
-        }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(7) })
-        apps.addView(actionButton("▣   Камера", "Открыть камеру устройства") {
-            openSystemPage(Intent("android.media.action.IMAGE_CAPTURE"))
-        }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(7) })
-        content.addView(apps, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+        val widget = glassPanel().apply { orientation = LinearLayout.VERTICAL; setPadding(dp(17), dp(14), dp(17), dp(14)) }
+        widget.addView(label("МОЙ ТЕЛЕФОН", 10, Color.rgb(158,190,255), false))
+        widget.addView(label("Всё под контролем", 19, Color.WHITE, false), LinearLayout.LayoutParams(-1, dp(32)))
+        widget.addView(label("Приложения и настройки всегда под рукой", 12, Color.rgb(197,211,239), false))
+        page.addView(widget, LinearLayout.LayoutParams(-1, dp(105)).apply { topMargin = dp(15) })
 
-        content.addView(label("Стиль интерфейса: " + currentStyleName(), 12, Color.rgb(195, 211, 245), true),
-            LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(10) })
-        content.addView(actionButton("↻   Перезагрузить Uchi OS", "Вернуться к экрану запуска") {
-            showWelcome()
-        }, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(8) })
+        page.addView(actionButton("⌕    Поиск в интернете", "Открыть интернет-поиск") {
+            openSystemPage(Intent(Intent.ACTION_WEB_SEARCH))
+        }.apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(17), 0, dp(17), 0) },
+            LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(13) })
+
+        page.addView(label("Приложения", 18, Color.WHITE, false),
+            LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(15) })
+        addAppRow(page, listOf(
+            AppInfo("☎", "Телефон", Color.rgb(40,190,125)) { openSystemPage(Intent(Intent.ACTION_DIAL)) },
+            AppInfo("✉", "Сообщения", Color.rgb(70,145,245)) { openSystemPage(Intent(Intent.ACTION_VIEW).apply { type = "vnd.android-dir/mms-sms" }) },
+            AppInfo("▣", "Камера", Color.rgb(130,115,235)) { openSystemPage(Intent("android.media.action.IMAGE_CAPTURE")) },
+            AppInfo("▧", "Фото", Color.rgb(225,115,145)) { openSystemPage(Intent(Intent.ACTION_VIEW).apply { type = "image/*" }) }
+        ))
+        addAppRow(page, listOf(
+            AppInfo("◎", "Браузер", Color.rgb(55,155,220)) { openSystemPage(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com"))) },
+            AppInfo("♫", "Музыка", Color.rgb(220,90,120)) { Toast.makeText(this, "Музыкальное приложение пока не добавлено", Toast.LENGTH_SHORT).show() },
+            AppInfo("▦", "Файлы", Color.rgb(190,145,80)) { openSystemPage(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS), Intent(Settings.ACTION_SETTINGS)) },
+            AppInfo("⚙", "Настройки", Color.rgb(105,125,155)) { showSettings() }
+        ))
+
+        val dock = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply { setColor(Color.argb(75,220,232,255)); cornerRadius = dp(28).toFloat() }
+            setPadding(dp(7), dp(6), dp(7), dp(6))
+        }
+        listOf(
+            AppInfo("☎", "Звонки", Color.rgb(40,190,125)) { openSystemPage(Intent(Intent.ACTION_DIAL)) },
+            AppInfo("◎", "Интернет", Color.rgb(55,155,220)) { openSystemPage(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com"))) },
+            AppInfo("▣", "Камера", Color.rgb(130,115,235)) { openSystemPage(Intent("android.media.action.IMAGE_CAPTURE")) },
+            AppInfo("⚙", "Параметры", Color.rgb(105,125,155)) { showSettings() }
+        ).forEach { dock.addView(appIcon(it, true), LinearLayout.LayoutParams(0, dp(62), 1f)) }
+        page.addView(dock, LinearLayout.LayoutParams(-1, dp(74)).apply { topMargin = dp(16) })
+        page.addView(label("UCHI OS  •  " + currentStyleName(), 10, Color.rgb(157,178,215), true),
+            LinearLayout.LayoutParams(-1, dp(30)).apply { topMargin = dp(8) })
+    }
+
+    private data class AppInfo(val icon: String, val name: String, val color: Int, val action: () -> Unit)
+
+    private fun addAppRow(parent: LinearLayout, apps: List<AppInfo>) {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        apps.forEach { row.addView(appIcon(it, false), LinearLayout.LayoutParams(0, dp(92), 1f)) }
+        parent.addView(row, LinearLayout.LayoutParams(-1, dp(96)).apply { topMargin = dp(3) })
+    }
+
+    private fun appIcon(app: AppInfo, compact: Boolean): LinearLayout {
+        val item = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
+        val icon = TextView(this).apply {
+            text = app.icon
+            textSize = if (compact) 22f else 25f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(app.color) }
+            elevation = dp(4).toFloat()
+        }
+        val size = if (compact) dp(46) else dp(54)
+        item.addView(icon, LinearLayout.LayoutParams(size, size))
+        if (!compact) item.addView(label(app.name, 11, Color.WHITE, true),
+            LinearLayout.LayoutParams(-1, dp(27)).apply { topMargin = dp(3) })
+        item.setOnClickListener { app.action() }
+        return item
+    }
+
+    private fun showQuickSettings() {
+        baseScreen()
+        content.gravity = Gravity.TOP
+        content.addView(actionButton("‹   Главный экран", "Вернуться домой") { showSystemHome() },
+            LinearLayout.LayoutParams(-1, dp(48)))
+        content.addView(label("Быстрые настройки", 27, Color.WHITE, false),
+            LinearLayout.LayoutParams(-1, dp(60)).apply { topMargin = dp(14) })
+        val panel = glassPanel().apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(14), dp(14), dp(14)) }
+        panel.addView(actionButton("◉   Wi-Fi и интернет", "Открыть Wi-Fi") {
+            openSystemPage(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY), Intent(Settings.ACTION_WIFI_SETTINGS))
+        }, LinearLayout.LayoutParams(-1, dp(52)))
+        panel.addView(actionButton("ᛒ   Bluetooth", "Открыть Bluetooth") {
+            openSystemPage(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+        }, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(9) })
+        panel.addView(actionButton("✈   Сеть и режим полёта", "Параметры сети") {
+            openSystemPage(Intent(Settings.ACTION_WIRELESS_SETTINGS))
+        }, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(9) })
+        panel.addView(actionButton("☾   Экран и яркость", "Параметры экрана") {
+            openSystemPage(Intent(Settings.ACTION_DISPLAY_SETTINGS))
+        }, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(9) })
+        content.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(15) })
+        content.addView(actionButton("⚙   Все настройки", "Открыть настройки") { showSettings() },
+            LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(15) })
     }
 
     private fun showSettings() {
