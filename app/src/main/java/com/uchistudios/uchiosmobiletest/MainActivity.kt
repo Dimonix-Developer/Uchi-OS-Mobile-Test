@@ -216,7 +216,7 @@ class MainActivity : Activity() {
         }
         addSettingsSection("УСТРОЙСТВО")
         addSettingsItem("Батарея", "Состояние и энергосбережение") {
-            openSystemPage(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS), Intent(Settings.ACTION_POWER_USAGE_SUMMARY))
+            openSystemPage(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS), Intent("android.intent.action.POWER_USAGE_SUMMARY"))
         }
         addSettingsItem("Приложения", "Разрешения и установленные приложения") {
             openSystemPage(Intent(Settings.ACTION_APPLICATION_SETTINGS))
