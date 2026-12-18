@@ -1,6 +1,8 @@
 package com.uchistudios.uchiosmobiletest
 
 import android.app.Activity
+import android.content.Intent
+import android.provider.Settings
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -14,6 +16,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 
 class MainActivity : Activity() {
@@ -27,6 +30,8 @@ class MainActivity : Activity() {
     private lateinit var eye: BootEye
     private var booting = false
     private var progress = 0
+    private var android17Style = false
+    private val prefs by lazy { getSharedPreferences("uchi_os_settings", MODE_PRIVATE) }
 
     private val bootSteps = listOf(
         "Проверка виртуального ядра Uchi OS...",
@@ -40,6 +45,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.rgb(8, 12, 27)
         window.navigationBarColor = Color.rgb(8, 12, 27)
+        android17Style = prefs.getBoolean("android17_style", false)
         showWelcome()
     }
 
@@ -141,27 +147,135 @@ class MainActivity : Activity() {
 
     private fun showSystemHome() {
         baseScreen()
-        content.addView(label("UCHI OS", 32, Color.WHITE, true))
-        content.addView(label("Рабочий стол", 14, Color.rgb(185, 207, 255), true))
-        val panel = glassPanel()
-        panel.orientation = LinearLayout.VERTICAL
-        panel.gravity = Gravity.CENTER
-        panel.addView(label("Система запущена", 22, Color.WHITE, true))
-        panel.addView(label("Добро пожаловать в Uchi OS Mobile Test", 13, Color.rgb(210, 224, 250), true))
-        content.addView(panel, LinearLayout.LayoutParams(-1, dp(142)).apply { topMargin = dp(28) })
-        val info = glassPanel()
-        info.orientation = LinearLayout.VERTICAL
-        info.setPadding(dp(18), dp(16), dp(18), dp(16))
-        info.addView(label("●  Ядро: тестовый режим", 13, Color.rgb(151, 245, 204), false))
-        info.addView(label("●  Интерфейс: активен", 13, Color.WHITE, false))
-        info.addView(label("●  Службы: демонстрация", 13, Color.WHITE, false))
-        content.addView(info, LinearLayout.LayoutParams(-1, dp(116)).apply { topMargin = dp(16) })
-        val restart = label("↻   ПЕРЕЗАГРУЗИТЬ СИСТЕМУ", 14, Color.WHITE, true).apply {
-            background = glassBackground()
-            setPadding(dp(12), dp(16), dp(12), dp(16))
-            setOnClickListener { showWelcome() }
+        content.gravity = Gravity.TOP
+        content.addView(label("UCHI OS", 30, Color.WHITE, true))
+        content.addView(label("Рабочий стол  •  Mobile", 13, Color.rgb(185, 207, 255), true))
+        val quick = glassPanel()
+        quick.orientation = LinearLayout.VERTICAL
+        quick.setPadding(dp(14), dp(14), dp(14), dp(14))
+        quick.addView(label("БЫСТРЫЕ НАСТРОЙКИ", 11, Color.rgb(185, 207, 255), false))
+        val wifi = actionButton("◉   Wi-Fi и интернет", "Открыть системные настройки Wi-Fi") {
+            openSystemPage(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY), Intent(Settings.ACTION_WIFI_SETTINGS))
         }
-        content.addView(restart, LinearLayout.LayoutParams(-1, dp(56)).apply { topMargin = dp(24) })
+        quick.addView(wifi, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(8) })
+        val settings = actionButton("⚙   Все настройки", "Wi-Fi, Bluetooth, экран, звук и другое") { showSettings() }
+        quick.addView(settings, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(8) })
+        content.addView(quick, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(20) })
+
+        val apps = glassPanel()
+        apps.orientation = LinearLayout.VERTICAL
+        apps.setPadding(dp(14), dp(14), dp(14), dp(14))
+        apps.addView(label("ПРИЛОЖЕНИЯ", 11, Color.rgb(185, 207, 255), false))
+        apps.addView(actionButton("☎   Телефон", "Открыть набор номера") {
+            openSystemPage(Intent(Intent.ACTION_DIAL))
+        }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(8) })
+        apps.addView(actionButton("✉   Сообщения", "Открыть SMS") {
+            openSystemPage(Intent(Intent.ACTION_VIEW).apply { type = "vnd.android-dir/mms-sms" })
+        }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(7) })
+        apps.addView(actionButton("▣   Камера", "Открыть камеру устройства") {
+            openSystemPage(Intent("android.media.action.IMAGE_CAPTURE"))
+        }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(7) })
+        content.addView(apps, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+
+        content.addView(label("Стиль интерфейса: " + currentStyleName(), 12, Color.rgb(195, 211, 245), true),
+            LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(10) })
+        content.addView(actionButton("↻   Перезагрузить Uchi OS", "Вернуться к экрану запуска") {
+            showWelcome()
+        }, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(8) })
+    }
+
+    private fun showSettings() {
+        baseScreen()
+        content.gravity = Gravity.TOP
+        content.addView(actionButton("‹   Назад", "Вернуться на рабочий стол") { showSystemHome() },
+            LinearLayout.LayoutParams(-1, dp(48)))
+        content.addView(label("Настройки", 30, Color.WHITE, false),
+            LinearLayout.LayoutParams(-1, dp(58)).apply { topMargin = dp(12) })
+        content.addView(label("Настрой Uchi OS под себя", 13, Color.rgb(185, 207, 255), false))
+        addSettingsSection("СЕТЬ И ПОДКЛЮЧЕНИЯ")
+        addSettingsItem("Wi-Fi и интернет", "Управление Wi-Fi в системной панели Android") {
+            openSystemPage(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY), Intent(Settings.ACTION_WIFI_SETTINGS))
+        }
+        addSettingsItem("Bluetooth", "Подключение беспроводных устройств") {
+            openSystemPage(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+        }
+        addSettingsItem("Режим полёта и сеть", "Системные параметры подключения") {
+            openSystemPage(Intent(Settings.ACTION_WIRELESS_SETTINGS))
+        }
+        addSettingsSection("ВНЕШНИЙ ВИД")
+        addSettingsItem("Стиль интерфейса", "Сейчас: " + currentStyleName() + " • Нажми, чтобы переключить") {
+            android17Style = !android17Style
+            prefs.edit().putBoolean("android17_style", android17Style).apply()
+            showSettings()
+        }
+        addSettingsItem("Экран и яркость", "Яркость, размер текста и поворот экрана") {
+            openSystemPage(Intent(Settings.ACTION_DISPLAY_SETTINGS))
+        }
+        addSettingsItem("Звук и вибрация", "Громкость и звуковые параметры") {
+            openSystemPage(Intent(Settings.ACTION_SOUND_SETTINGS))
+        }
+        addSettingsSection("УСТРОЙСТВО")
+        addSettingsItem("Батарея", "Состояние и энергосбережение") {
+            openSystemPage(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS), Intent(Settings.ACTION_POWER_USAGE_SUMMARY))
+        }
+        addSettingsItem("Приложения", "Разрешения и установленные приложения") {
+            openSystemPage(Intent(Settings.ACTION_APPLICATION_SETTINGS))
+        }
+        addSettingsItem("Память", "Хранилище устройства") {
+            openSystemPage(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS), Intent(Settings.ACTION_SETTINGS))
+        }
+        addSettingsItem("О телефоне", "Версия Android и сведения об устройстве") {
+            openSystemPage(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS), Intent(Settings.ACTION_SETTINGS))
+        }
+        addSettingsSection("СИСТЕМА UCHI OS")
+        addSettingsItem("Перезапустить оболочку", "Повторить демонстрационную загрузку") { showWelcome() }
+    }
+
+    private fun addSettingsSection(title: String) {
+        content.addView(label(title, 11, Color.rgb(145, 190, 255), false),
+            LinearLayout.LayoutParams(-1, dp(38)).apply { topMargin = dp(13) })
+    }
+
+    private fun addSettingsItem(title: String, subtitle: String, action: () -> Unit) {
+        val card = glassPanel()
+        card.orientation = LinearLayout.VERTICAL
+        card.setPadding(dp(14), dp(10), dp(14), dp(10))
+        card.addView(label(title, 15, Color.WHITE, false))
+        card.addView(label(subtitle, 11, Color.rgb(190, 207, 239), false))
+        card.setOnClickListener { action() }
+        content.addView(card, LinearLayout.LayoutParams(-1, dp(66)).apply { topMargin = dp(7) })
+    }
+
+    private fun actionButton(title: String, description: String, action: () -> Unit): TextView =
+        label(title, 14, Color.WHITE, false).apply {
+            contentDescription = description
+            background = if (android17Style) android17Background() else glassBackground()
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            setOnClickListener { action() }
+        }
+
+    private fun currentStyleName() = if (android17Style) "Android 17" else "Liquid Glass"
+
+    private fun openSystemPage(primary: Intent, fallback: Intent? = null) {
+        try {
+            startActivity(primary)
+        } catch (_: Exception) {
+            if (fallback != null) {
+                try { startActivity(fallback) } catch (_: Exception) {
+                    android.widget.Toast.makeText(this, "Этот раздел недоступен на устройстве", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            } else {
+                android.widget.Toast.makeText(this, "Этот раздел недоступен на устройстве", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun android17Background() = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        intArrayOf(Color.rgb(38, 55, 82), Color.rgb(26, 38, 61))
+    ).apply {
+        cornerRadius = dp(28).toFloat()
+        setStroke(dp(1), Color.argb(150, 150, 190, 255))
     }
 
     private fun label(textValue: String, size: Int, color: Int, centered: Boolean) =
