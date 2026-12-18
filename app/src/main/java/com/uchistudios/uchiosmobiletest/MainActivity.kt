@@ -207,6 +207,7 @@ class MainActivity : Activity() {
             }
         }
         init { postDelayed(blink, 900) }
+        private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
             val cx = width / 2f
